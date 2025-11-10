@@ -26,31 +26,57 @@ public class WeeklyMenuController {
     @GetMapping("/current")
     public ResponseEntity<WeeklyMenuResponse> getCurrentWeekMenu(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        WeeklyMenuResponse menu = weeklyMenuService.getCurrentWeekMenu(userDetails.getUser().getId());
-        return ResponseEntity.ok(menu);
+        try {
+            System.out.println("🎯 Getting current week menu for user: " + userDetails.getUser().getId());
+            WeeklyMenuResponse menu = weeklyMenuService.getCurrentWeekMenu(userDetails.getUser().getId());
+            return ResponseEntity.ok(menu);
+        } catch (Exception e) {
+            System.out.println("❌ Error getting current week menu: " + e.getMessage());
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @PostMapping("/week/{weekStartDate}")
     public ResponseEntity<WeeklyMenuResponse> getOrCreateWeeklyMenu(
             @PathVariable LocalDate weekStartDate,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        WeeklyMenuResponse menu = weeklyMenuService.getOrCreateWeeklyMenu(userDetails.getUser().getId(), weekStartDate);
-        return ResponseEntity.ok(menu);
+        try {
+            System.out.println(
+                    "🎯 Getting/Creating menu for week: " + weekStartDate + ", user: " + userDetails.getUser().getId());
+            WeeklyMenuResponse menu = weeklyMenuService.getOrCreateWeeklyMenu(userDetails.getUser().getId(),
+                    weekStartDate);
+            return ResponseEntity.ok(menu);
+        } catch (Exception e) {
+            System.out.println("❌ Error getting/creating weekly menu: " + e.getMessage());
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @GetMapping("/{menuId}")
     public ResponseEntity<WeeklyMenuResponse> getWeeklyMenu(
             @PathVariable Long menuId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        WeeklyMenuResponse menu = weeklyMenuService.getWeeklyMenu(menuId, userDetails.getUser().getId());
-        return ResponseEntity.ok(menu);
+        try {
+            System.out.println("🎯 Getting menu: " + menuId + " for user: " + userDetails.getUser().getId());
+            WeeklyMenuResponse menu = weeklyMenuService.getWeeklyMenu(menuId, userDetails.getUser().getId());
+            return ResponseEntity.ok(menu);
+        } catch (Exception e) {
+            System.out.println("❌ Error getting weekly menu: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @GetMapping
     public ResponseEntity<List<WeeklyMenuResponse>> getUserWeeklyMenus(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        List<WeeklyMenuResponse> menus = weeklyMenuService.getUserWeeklyMenus(userDetails.getUser().getId());
-        return ResponseEntity.ok(menus);
+        try {
+            System.out.println("🎯 Getting all menus for user: " + userDetails.getUser().getId());
+            List<WeeklyMenuResponse> menus = weeklyMenuService.getUserWeeklyMenus(userDetails.getUser().getId());
+            return ResponseEntity.ok(menus);
+        } catch (Exception e) {
+            System.out.println("❌ Error getting user menus: " + e.getMessage());
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @PostMapping("/{menuId}/days/{dayOfWeek}/meals/{mealType}/recipes/{recipeId}")
@@ -60,9 +86,16 @@ public class WeeklyMenuController {
             @PathVariable MealType mealType,
             @PathVariable Long recipeId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        WeeklyMenuResponse menu = weeklyMenuService.addRecipeToMenu(menuId, dayOfWeek, mealType, recipeId,
-                userDetails.getUser().getId());
-        return ResponseEntity.ok(menu);
+        try {
+            System.out.println("🎯 Adding recipe to menu - Menu: " + menuId + ", Day: " + dayOfWeek +
+                    ", Meal: " + mealType + ", Recipe: " + recipeId);
+            WeeklyMenuResponse menu = weeklyMenuService.addRecipeToMenu(menuId, dayOfWeek, mealType, recipeId,
+                    userDetails.getUser().getId());
+            return ResponseEntity.ok(menu);
+        } catch (Exception e) {
+            System.out.println("❌ Error adding recipe to menu: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @DeleteMapping("/{menuId}/days/{dayOfWeek}/meals/{mealType}")
@@ -71,9 +104,16 @@ public class WeeklyMenuController {
             @PathVariable DayOfWeek dayOfWeek,
             @PathVariable MealType mealType,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        WeeklyMenuResponse menu = weeklyMenuService.removeRecipeFromMenu(menuId, dayOfWeek, mealType,
-                userDetails.getUser().getId());
-        return ResponseEntity.ok(menu);
+        try {
+            System.out.println(
+                    "🎯 Removing recipe from menu - Menu: " + menuId + ", Day: " + dayOfWeek + ", Meal: " + mealType);
+            WeeklyMenuResponse menu = weeklyMenuService.removeRecipeFromMenu(menuId, dayOfWeek, mealType,
+                    userDetails.getUser().getId());
+            return ResponseEntity.ok(menu);
+        } catch (Exception e) {
+            System.out.println("❌ Error removing recipe from menu: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @GetMapping("/{menuId}/days/{dayOfWeek}")
@@ -81,15 +121,27 @@ public class WeeklyMenuController {
             @PathVariable Long menuId,
             @PathVariable DayOfWeek dayOfWeek,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        DayMealsResponse dayMeals = weeklyMenuService.getDayMeals(menuId, dayOfWeek, userDetails.getUser().getId());
-        return ResponseEntity.ok(dayMeals);
+        try {
+            System.out.println("🎯 Getting day meals - Menu: " + menuId + ", Day: " + dayOfWeek);
+            DayMealsResponse dayMeals = weeklyMenuService.getDayMeals(menuId, dayOfWeek, userDetails.getUser().getId());
+            return ResponseEntity.ok(dayMeals);
+        } catch (Exception e) {
+            System.out.println("❌ Error getting day meals: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @DeleteMapping("/{menuId}")
     public ResponseEntity<Void> deleteWeeklyMenu(
             @PathVariable Long menuId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        weeklyMenuService.deleteWeeklyMenu(menuId, userDetails.getUser().getId());
-        return ResponseEntity.noContent().build();
+        try {
+            System.out.println("🎯 Deleting menu: " + menuId);
+            weeklyMenuService.deleteWeeklyMenu(menuId, userDetails.getUser().getId());
+            return ResponseEntity.noContent().build();
+        } catch (Exception e) {
+            System.out.println("❌ Error deleting weekly menu: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
+        }
     }
 }

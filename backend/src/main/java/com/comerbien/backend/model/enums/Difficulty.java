@@ -1,7 +1,7 @@
 package com.comerbien.backend.model.enums;
 
 public enum Difficulty {
-    EASY,
-    MEDIUM,
-    HARD
+    FÁCIL, // Cambiado de EASY
+    MEDIO, // Cambiado de MEDIUM
+    DIFÍCIL // Cambiado de HARD
 }

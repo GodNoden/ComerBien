@@ -8,6 +8,8 @@ import com.comerbien.backend.model.enums.MealCategory;
 import com.comerbien.backend.model.enums.Tag;
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
 public class RecipeRequest {
 
     @NotBlank
@@ -19,7 +21,9 @@ public class RecipeRequest {
     @NotNull
     private Difficulty difficulty;
 
-    private String image;
+    private String image; // Para URLs existentes o base64
+
+    private MultipartFile imageFile; // Nuevo campo para upload de archivos
 
     @NotNull
     private MealCategory category;
@@ -43,13 +47,13 @@ public class RecipeRequest {
     private List<Tag> tags;
     private List<String> ingredients;
     private String instructions;
-    private Boolean isPublic = true;
+    private Boolean isPublic = false; // Por defecto recetas privadas
 
     // Constructores
     public RecipeRequest() {
     }
 
-    // Getters y Setters
+    // Getters y Setters (agregar los nuevos)
     public String getTitle() {
         return title;
     }
@@ -80,6 +84,14 @@ public class RecipeRequest {
 
     public void setImage(String image) {
         this.image = image;
+    }
+
+    public MultipartFile getImageFile() {
+        return imageFile;
+    }
+
+    public void setImageFile(MultipartFile imageFile) {
+        this.imageFile = imageFile;
     }
 
     public MealCategory getCategory() {

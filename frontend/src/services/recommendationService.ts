@@ -1,20 +1,30 @@
-import { Recipe } from '@/types/menu';
-
-const API_BASE_URL = 'http://localhost:8081/api';
+// frontend/src/services/recommendationService.ts
+import { Recipe } from '@/types';
+import { apiClient } from './api';
 
 export const recommendationService = {
-  async getRecommendations(goal: string, weight: number, height: number): Promise<Recipe[]> {
-    const response = await fetch(`${API_BASE_URL}/recommendations`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-      },
-      body: JSON.stringify({ goal, weight, height }),
-    });
-    if (!response.ok) {
-      throw new Error('Error getting recommendations');
-    }
-    return response.json();
+  async getPersonalizedRecommendations(token: string, limit: number = 10): Promise<Recipe[]> {
+    const response = await apiClient.get(`/recommendations/personalized?limit=${limit}`, token);
+    return response;
   },
+
+  async getBreakfastRecommendations(token: string, limit: number = 5): Promise<Recipe[]> {
+    const response = await apiClient.get(`/recommendations/breakfast?limit=${limit}`, token);
+    return response.data;
+  },
+
+  async getLunchRecommendations(token: string, limit: number = 5): Promise<Recipe[]> {
+    const response = await apiClient.get(`/recommendations/lunch?limit=${limit}`, token);
+    return response.data;
+  },
+
+  async getDinnerRecommendations(token: string, limit: number = 5): Promise<Recipe[]> {
+    const response = await apiClient.get(`/recommendations/dinner?limit=${limit}`, token);
+    return response.data;
+  },
+
+  async getSnackRecommendations(token: string, limit: number = 5): Promise<Recipe[]> {
+    const response = await apiClient.get(`/recommendations/snack?limit=${limit}`, token);
+    return response.data;
+  }
 };

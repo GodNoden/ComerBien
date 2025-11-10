@@ -4,9 +4,13 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import com.comerbien.backend.model.enums.Tag;  // Updated import path
+import com.comerbien.backend.model.enums.Tag;
+import com.comerbien.backend.model.enums.WeightGoal;
+
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "users", uniqueConstraints = {
@@ -51,6 +55,34 @@ public class User {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<WeeklyMenu> weeklyMenus = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "user_allergies", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "allergy")
+    private Set<String> allergies = new HashSet<>();
+
+    @ElementCollection
+    @CollectionTable(name = "user_disliked_ingredients", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "ingredient")
+    private Set<String> dislikedIngredients = new HashSet<>();
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "weight_goal")
+    private WeightGoal weightGoal;
+
+    @ElementCollection
+    @CollectionTable(name = "user_nutritional_preferences", joinColumns = @JoinColumn(name = "user_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preference")
+    private Set<Tag> nutritionalPreferences = new HashSet<>();
+
+    // Campos para cálculo de calorías
+    private Integer age;
+    private Integer height; // cm
+    private Integer weight; // kg
+    private String gender;
+    private String activityLevel;
+    private Integer recommendedCalories;
 
     // Constructores
     public User() {
@@ -125,5 +157,85 @@ public class User {
 
     public void setWeeklyMenus(List<WeeklyMenu> weeklyMenus) {
         this.weeklyMenus = weeklyMenus;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public Integer getHeight() {
+        return height;
+    }
+
+    public void setHeight(Integer height) {
+        this.height = height;
+    }
+
+    public Integer getWeight() {
+        return weight;
+    }
+
+    public void setWeight(Integer weight) {
+        this.weight = weight;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public String getActivityLevel() {
+        return activityLevel;
+    }
+
+    public void setActivityLevel(String activityLevel) {
+        this.activityLevel = activityLevel;
+    }
+
+    public Integer getRecommendedCalories() {
+        return recommendedCalories;
+    }
+
+    public void setRecommendedCalories(Integer recommendedCalories) {
+        this.recommendedCalories = recommendedCalories;
+    }
+
+    public Set<String> getAllergies() {
+        return allergies;
+    }
+
+    public void setAllergies(Set<String> allergies) {
+        this.allergies = allergies;
+    }
+
+    public Set<String> getDislikedIngredients() {
+        return dislikedIngredients;
+    }
+
+    public void setDislikedIngredients(Set<String> dislikedIngredients) {
+        this.dislikedIngredients = dislikedIngredients;
+    }
+
+    public WeightGoal getWeightGoal() {
+        return weightGoal;
+    }
+
+    public void setWeightGoal(WeightGoal weightGoal) {
+        this.weightGoal = weightGoal;
+    }
+
+    public Set<Tag> getNutritionalPreferences() {
+        return nutritionalPreferences;
+    }
+
+    public void setNutritionalPreferences(Set<Tag> nutritionalPreferences) {
+        this.nutritionalPreferences = nutritionalPreferences;
     }
 }

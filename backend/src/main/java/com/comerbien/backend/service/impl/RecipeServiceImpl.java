@@ -13,6 +13,8 @@ import com.comerbien.backend.model.enums.Difficulty;
 import com.comerbien.backend.model.enums.Tag;
 import com.comerbien.backend.repository.RecipeRepository;
 import com.comerbien.backend.repository.UserRepository;
+import com.comerbien.backend.service.FileStorageService;
+import com.comerbien.backend.service.FoodFactService;
 import com.comerbien.backend.service.RecipeService;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -22,10 +24,16 @@ public class RecipeServiceImpl implements RecipeService {
 
     private final RecipeRepository recipeRepository;
     private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
+    private final FoodFactService foodFactService; // ✅ Inyectar servicio
 
-    public RecipeServiceImpl(RecipeRepository recipeRepository, UserRepository userRepository) {
+    public RecipeServiceImpl(RecipeRepository recipeRepository,
+            UserRepository userRepository,
+            FileStorageService fileStorageService, FoodFactService foodFactService) {
         this.recipeRepository = recipeRepository;
         this.userRepository = userRepository;
+        this.fileStorageService = fileStorageService;
+        this.foodFactService = foodFactService;
     }
 
     @Override
@@ -37,7 +45,15 @@ public class RecipeServiceImpl implements RecipeService {
 
     @Override
     public List<RecipeResponse> getPublicRecipes() {
-        return recipeRepository.findByIsPublicTrue().stream()
+        System.out.println("🔍 RecipeService.getPublicRecipes() called");
+        List<Recipe> recipes = recipeRepository.findByIsPublicTrue();
+        System.out.println("📊 Found " + recipes.size() + " public recipes in database");
+
+        if (recipes.isEmpty()) {
+            System.out.println("⚠️ No public recipes found in database");
+        }
+
+        return recipes.stream()
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());
     }
@@ -72,7 +88,28 @@ public class RecipeServiceImpl implements RecipeService {
         updateRecipeFromRequest(recipe, recipeRequest);
         recipe.setCreatedBy(user);
 
+        // Manejar upload de imagen si existe
+        if (recipeRequest.getImageFile() != null && !recipeRequest.getImageFile().isEmpty()) {
+            try {
+                String imagePath = fileStorageService.storeFile(recipeRequest.getImageFile());
+                recipe.setImage(imagePath);
+            } catch (Exception e) {
+                throw new RuntimeException("Error al guardar la imagen: " + e.getMessage());
+            }
+        }
+
         Recipe savedRecipe = recipeRepository.save(recipe);
+
+        // ✅ AUTO-ASIGNAR FOOD FACTS DESPUÉS DE CREAR LA RECETA
+        try {
+            foodFactService.autoAssignFoodFactsToRecipe(savedRecipe.getId());
+            System.out.println("✅ Auto-assigned food facts to recipe: " + savedRecipe.getTitle());
+        } catch (Exception e) {
+            // No fallar la creación si el matching falla, solo loggear
+            System.out.println(
+                    "⚠️ Auto-assign food facts failed for recipe " + savedRecipe.getId() + ": " + e.getMessage());
+        }
+
         return convertToResponse(savedRecipe);
     }
 
@@ -84,6 +121,20 @@ public class RecipeServiceImpl implements RecipeService {
         // Verificar que el usuario es el creador de la receta
         if (!recipe.getCreatedBy().getId().equals(userId)) {
             throw new RuntimeException("You can only update your own recipes");
+        }
+
+        // Manejar upload de nueva imagen si existe
+        if (recipeRequest.getImageFile() != null && !recipeRequest.getImageFile().isEmpty()) {
+            try {
+                // Eliminar imagen anterior si existe
+                if (recipe.getImage() != null) {
+                    fileStorageService.deleteFile(recipe.getImage());
+                }
+                String imagePath = fileStorageService.storeFile(recipeRequest.getImageFile());
+                recipe.setImage(imagePath);
+            } catch (Exception e) {
+                throw new RuntimeException("Error al actualizar la imagen: " + e.getMessage());
+            }
         }
 
         updateRecipeFromRequest(recipe, recipeRequest);

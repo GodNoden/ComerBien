@@ -1,10 +1,13 @@
-import { useAuth } from "@/contexts/AuthContext";
-import { recipeService } from "@/services/recipeService";
-import { RecipeResponse } from "@/types";
-import { useEffect, useState } from "react";
+// frontend/src/hooks/useRecipes.ts
+import { useState, useEffect } from 'react';
+import { Recipe } from '@/types';
+import { recipeService } from '@/services/recipeService';
+import { recommendationService } from '@/services/recommendationService';
+import { useAuth } from '@/contexts/AuthContext';
 
-export const useRecipes = () => {
-    const [recipes, setRecipes] = useState<RecipeResponse[]>([]);
+export const useRecipes = (category?: string) => {
+    const [recipes, setRecipes] = useState<Recipe[]>([]);
+    const [recommendedRecipes, setRecommendedRecipes] = useState<Recipe[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const { token, isLoggedIn } = useAuth();
@@ -13,24 +16,39 @@ export const useRecipes = () => {
         try {
             setLoading(true);
             setError(null);
-
-            console.log('🔍 Fetching recipes...', { isLoggedIn, hasToken: !!token });
-
-            let recipesData: RecipeResponse[];
+            console.log('Token exists:', !!token);
+            console.log('Is logged in:', isLoggedIn);
+            let fetchedRecipes: Recipe[];
 
             if (isLoggedIn && token) {
-                console.log('📡 Fetching authenticated recipes...');
-                recipesData = await recipeService.getRecipes(token);
+                try {
+                    // Para usuarios loggeados: obtener recetas públicas + privadas del usuario
+                    fetchedRecipes = await recipeService.getUserRecipes(token);
+                } catch (userRecipesError) {
+                    console.warn('Could not load user recipes, falling back to public:', userRecipesError);
+                    // Fallback: solo recetas públicas si falla
+                    fetchedRecipes = await recipeService.getPublicRecipes();
+                }
+
+                // Cargar recomendaciones personalizadas
+                try {
+                    const personalizedRecipes = await recommendationService.getPersonalizedRecommendations(token, 12);
+                    setRecommendedRecipes(personalizedRecipes);
+                } catch (recError) {
+                    console.warn('Could not load recommendations, using fallback:', recError);
+                    // Fallback: usar recetas filtradas por preferencias del usuario
+                    setRecommendedRecipes(fetchedRecipes.slice(0, 12));
+                }
             } else {
-                console.log('📡 Fetching public recipes...');
-                recipesData = await recipeService.getPublicRecipes();
+                // Para usuarios no loggeados: solo recetas públicas
+                fetchedRecipes = await recipeService.getPublicRecipes();
+                setRecommendedRecipes(fetchedRecipes.slice(0, 12)); // Mostrar algunas como "destacadas"
             }
 
-            console.log('✅ Recipes loaded:', recipesData);
-            setRecipes(recipesData);
+            setRecipes(fetchedRecipes);
         } catch (err: any) {
-            console.error('❌ Error fetching recipes:', err);
             setError(err.message || 'Error al cargar las recetas');
+            console.error('Error fetching recipes:', err);
         } finally {
             setLoading(false);
         }
@@ -38,10 +56,11 @@ export const useRecipes = () => {
 
     useEffect(() => {
         fetchRecipes();
-    }, [isLoggedIn, token]);
+    }, [isLoggedIn, token, category]);
 
     return {
         recipes,
+        recommendedRecipes,
         loading,
         error,
         refetch: fetchRecipes

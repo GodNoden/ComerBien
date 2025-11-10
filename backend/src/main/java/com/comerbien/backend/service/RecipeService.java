@@ -33,4 +33,5 @@ public interface RecipeService {
     List<RecipeResponse> searchRecipes(String query);
 
     List<RecipeResponse> getRecipesFilteredByUserPreferences(Long userId);
+    
 }

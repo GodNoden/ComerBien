@@ -14,6 +14,8 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AddRecipe from "./pages/AddRecipe";
 import FoodFacts from "./pages/FoodFacts";
+import ProtectedRoute from "./components/ProtectedRoute";
+// import WeeklyMenu from "./components/WeeklyMenu";
 
 const queryClient = new QueryClient();
 
@@ -28,8 +30,14 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/add-recipe" element={<AddRecipe />} />
-            <Route path="/recipe/:id" element={<RecipeDetail />} />
+            <Route
+              path="/add-recipe"
+              element={
+                <ProtectedRoute>
+                  <AddRecipe />
+                </ProtectedRoute>
+              }
+            />            <Route path="/recipe/:id" element={<RecipeDetail />} />
             <Route path="/weekly-menu" element={<WeeklyMenu />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/food-facts" element={<FoodFacts />} />

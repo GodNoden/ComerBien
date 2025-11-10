@@ -1,31 +1,30 @@
-import { Recipe } from '@/types/menu';
-
-const API_BASE_URL = 'http://localhost:8081/api';
+import { RecipeResponse } from '@/types';
+import { apiClient } from './api';
 
 export const favoriteService = {
-    async getFavorites(userId: number): Promise<Recipe[]> {
-        const response = await fetch(`${API_BASE_URL}/favorites/user/${userId}`);
-        if (!response.ok) {
-            throw new Error('Error fetching favorites');
-        }
-        return response.json();
+    // Obtener recetas favoritas del usuario
+    async getFavorites(token: string): Promise<RecipeResponse[]> {
+        return apiClient.get('/favorites', token);
     },
 
-    async addFavorite(userId: number, recipeId: number): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/favorites/user/${userId}/recipe/${recipeId}`, {
-            method: 'POST',
-        });
-        if (!response.ok) {
-            throw new Error('Error adding favorite');
-        }
+    // Agregar receta a favoritos
+    async addToFavorites(recipeId: number, token: string): Promise<string> {
+        return apiClient.post(`/favorites/${recipeId}`, {}, token);
     },
 
-    async removeFavorite(userId: number, recipeId: number): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/favorites/user/${userId}/recipe/${recipeId}`, {
-            method: 'DELETE',
-        });
-        if (!response.ok) {
-            throw new Error('Error removing favorite');
-        }
+    // Eliminar receta de favoritos
+    async removeFromFavorites(recipeId: number, token: string): Promise<boolean> {
+        return apiClient.delete(`/favorites/${recipeId}`, token);
     },
+
+    // Verificar si una receta es favorita
+    async isRecipeFavorite(recipeId: number, token?: string): Promise<boolean> {
+        if (!token) return false;
+        return apiClient.get(`/favorites/${recipeId}/status`, token);
+    },
+
+    // Obtener IDs de recetas favoritas
+    async getFavoriteIds(token: string): Promise<number[]> {
+        return apiClient.get('/favorites/ids', token);
+    }
 };

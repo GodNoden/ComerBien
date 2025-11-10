@@ -33,21 +33,44 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        System.out.println("🔧 Configuring Spring Security...");
+        System.out.println("🔧 Configuring Spring Security with paths:");
+        System.out.println("   - /api/auth/** → PERMIT_ALL");
+        System.out.println("   - /api/health → PERMIT_ALL");
+        System.out.println("   - /api/recipes/public → PERMIT_ALL");
+        System.out.println("   - /api/recipes/search → PERMIT_ALL");
+        System.out.println("   - All others → AUTHENTICATED");
+
         http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/health", "/api/auth/**", "/api/health").permitAll() // Incluir ambos
-                                                                                                    // formatos
+                        // ⚠️ IMPORTANTE: Usar paths COMPLETOS incluyendo /api
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/health").permitAll()
+                        .requestMatchers("/api/recipes/public").permitAll()
+                        .requestMatchers("/api/recipes/search").permitAll()
+                        .requestMatchers("/api/test").permitAll()
+                        .requestMatchers("/api/favorites/*/status").permitAll()
+                        .requestMatchers("/api/menus/*").authenticated() // Todos los endpoints de menús requieren
+                                                                         // auth// Para ver status sin auth. Si tienes
+                                                                         // endpoint de test
+                        .requestMatchers("/api/food-facts/*").permitAll() // ✅ NUEVO: Food facts públicos
+
+                        // Todos los demás endpoints requieren autenticación
                         .anyRequest().authenticated())
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
+        System.out.println("✅ Spring Security configured successfully");
         return http.build();
     }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+        System.out.println("🔧 Configuring CORS...");
+
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.asList("http://localhost:8080"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
@@ -56,6 +79,8 @@ public class SecurityConfig {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
+
+        System.out.println("✅ CORS configured for: http://localhost:8080");
         return source;
     }
 

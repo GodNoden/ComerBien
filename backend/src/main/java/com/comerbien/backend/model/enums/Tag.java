@@ -7,7 +7,7 @@ public enum Tag {
     BAJO_EN_CARBOS,
     GLUTEN_FREE,
     SIN_LACTOSA,
-    RAPIDA,
+    RÁPIDA,
     KETO,
     ALTA_FIBRA,
     BAJO_EN_GRASAS,

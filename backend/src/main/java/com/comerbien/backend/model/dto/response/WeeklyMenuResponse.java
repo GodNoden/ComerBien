@@ -4,12 +4,15 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import com.comerbien.backend.model.enums.DayOfWeek;
+import com.comerbien.backend.model.enums.MealType;
+
 public class WeeklyMenuResponse {
 
     private Long id;
     private LocalDate weekStartDate;
     private UserResponse user;
-    private Map<String, Map<String, List<RecipeResponse>>> dayMeals; // { "LUNES": { "BREAKFAST": [recipes] } }
+    private Map<DayOfWeek, Map<MealType, List<RecipeResponse>>> dayMeals;
 
     // Constructores
     public WeeklyMenuResponse() {
@@ -46,11 +49,12 @@ public class WeeklyMenuResponse {
         this.user = user;
     }
 
-    public Map<String, Map<String, List<RecipeResponse>>> getDayMeals() {
+    // ✅ CORREGIDO: Usar los mismos tipos que el campo
+    public Map<DayOfWeek, Map<MealType, List<RecipeResponse>>> getDayMeals() {
         return dayMeals;
     }
 
-    public void setDayMeals(Map<String, Map<String, List<RecipeResponse>>> dayMeals) {
+    public void setDayMeals(Map<DayOfWeek, Map<MealType, List<RecipeResponse>>> dayMeals) {
         this.dayMeals = dayMeals;
     }
 }

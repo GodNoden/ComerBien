@@ -1,8 +1,11 @@
 package com.comerbien.backend.controller;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.comerbien.backend.model.dto.request.RecipeRequest;
 import com.comerbien.backend.model.dto.response.RecipeResponse;
 import com.comerbien.backend.model.enums.MealCategory;
@@ -31,8 +34,18 @@ public class RecipeController {
 
     @GetMapping("/public")
     public ResponseEntity<List<RecipeResponse>> getPublicRecipes() {
-        List<RecipeResponse> recipes = recipeService.getPublicRecipes();
-        return ResponseEntity.ok(recipes);
+        System.out.println("🎯🎯🎯 GET /api/recipes/public ENDPOINT CALLED 🎯🎯🎯");
+        System.out.println("✅ This should work now with CORS fixed");
+
+        try {
+            List<RecipeResponse> recipes = recipeService.getPublicRecipes();
+            System.out.println("📊 Returning " + recipes.size() + " public recipes");
+            return ResponseEntity.ok(recipes);
+        } catch (Exception e) {
+            System.out.println("❌ Error in /recipes/public: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @GetMapping("/user")
@@ -54,10 +67,16 @@ public class RecipeController {
         return ResponseEntity.ok(recipe);
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<RecipeResponse> createRecipe(
-            @RequestBody RecipeRequest recipeRequest,
+            @RequestPart("recipe") RecipeRequest recipeRequest,
+            @RequestPart(value = "imageFile", required = false) MultipartFile imageFile,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        if (imageFile != null && !imageFile.isEmpty()) {
+            recipeRequest.setImageFile(imageFile);
+        }
+
         RecipeResponse recipe = recipeService.createRecipe(recipeRequest, userDetails.getUser().getId());
         return ResponseEntity.ok(recipe);
     }

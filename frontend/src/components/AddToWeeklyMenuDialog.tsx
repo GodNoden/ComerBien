@@ -1,10 +1,8 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -18,6 +16,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { useWeeklyMenu } from '@/hooks/useWeeklyMenu';
+import { DayOfWeek, MealType } from '@/types';
 
 interface AddToWeeklyMenuDialogProps {
   isOpen: boolean;
@@ -26,101 +26,130 @@ interface AddToWeeklyMenuDialogProps {
   recipeId: number;
 }
 
-const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo'];
-const mealTypes = ['desayuno', 'comida', 'cena', 'snack'];
-
-const AddToWeeklyMenuDialog = ({ isOpen, onClose, recipeTitle, recipeId }: AddToWeeklyMenuDialogProps) => {
-  const [selectedDay, setSelectedDay] = useState<string>('');
-  const [selectedMealType, setSelectedMealType] = useState<string>('');
+const AddToWeeklyMenuDialog = ({
+  isOpen,
+  onClose,
+  recipeTitle,
+  recipeId,
+}: AddToWeeklyMenuDialogProps) => {
   const { toast } = useToast();
+  const { addRecipeToMenu, loading, currentMenu } = useWeeklyMenu();
+  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(DayOfWeek.LUNES);
+  const [selectedMeal, setSelectedMeal] = useState<MealType>(MealType.COMIDA);
 
-  const handleAddToMenu = () => {
-    if (!selectedDay || !selectedMealType) {
+  // Resetear selecciones cuando se abre el diálogo
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedDay(DayOfWeek.LUNES);
+      setSelectedMeal(MealType.COMIDA);
+    }
+  }, [isOpen]);
+
+  const handleAddToMenu = async () => {
+    if (!currentMenu) {
       toast({
-        title: "Información faltante",
-        description: "Por favor seleecione día y tipo de comida.",
+        title: "Error",
+        description: "No se pudo cargar el menú semanal",
         variant: "destructive",
       });
       return;
     }
 
-    // Get existing meal plan or create empty one
-    const existingMealPlan = JSON.parse(localStorage.getItem('weeklyMealPlan') || '{}');
+    const success = await addRecipeToMenu(selectedDay, selectedMeal, recipeId);
 
-    // Ensure the day exists
-    if (!existingMealPlan[selectedDay]) {
-      existingMealPlan[selectedDay] = { desayuno: [], comida: [], cena: [], snack: [] };
+    if (success) {
+      toast({
+        title: "¡Éxito!",
+        description: `${recipeTitle} se ha agregado al menú del ${getDaySpanish(selectedDay)} para ${getMealSpanish(selectedMeal)}`,
+      });
+      onClose();
+    } else {
+      toast({
+        title: "Error",
+        description: "No se pudo agregar la receta al menú",
+        variant: "destructive",
+      });
     }
+  };
 
-    // Add recipe ID to the selected meal type
-    if (!existingMealPlan[selectedDay][selectedMealType]) {
-      existingMealPlan[selectedDay][selectedMealType] = [];
-    }
+  // Mapeo de días a español
+  const getDaySpanish = (day: DayOfWeek): string => {
+    const daysMap = {
+      [DayOfWeek.LUNES]: 'Lunes',
+      [DayOfWeek.MARTES]: 'Martes',
+      [DayOfWeek.MIERCOLES]: 'Miércoles',
+      [DayOfWeek.JUEVES]: 'Jueves',
+      [DayOfWeek.VIERNES]: 'Viernes',
+      [DayOfWeek.SABADO]: 'Sábado',
+      [DayOfWeek.DOMINGO]: 'Domingo',
+    };
+    return daysMap[day];
+  };
 
-    existingMealPlan[selectedDay][selectedMealType].push(recipeId);
-
-    // Save back to localStorage
-    localStorage.setItem('weeklyMealPlan', JSON.stringify(existingMealPlan));
-
-    toast({
-      title: "Añadir al menú semanal",
-      description: `${recipeTitle} ha sido añadida al ${selectedDay} ${selectedMealType}.`,
-    });
-
-    onClose();
-    setSelectedDay('');
-    setSelectedMealType('');
+  // Mapeo de tipos de comida a español
+  const getMealSpanish = (meal: MealType): string => {
+    const mealsMap = {
+      [MealType.DESAYUNO]: 'Desayuno',
+      [MealType.COMIDA]: 'Comida',
+      [MealType.CENA]: 'Cena',
+      [MealType.SNACK]: 'Snack',
+    };
+    return mealsMap[meal];
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Añadir al menú semanal</DialogTitle>
+          <DialogTitle>Agregar al Menú Semanal</DialogTitle>
           <DialogDescription>
-            Escoja que día le gustaría "{recipeTitle}" en su menú semanal.
+            Selecciona el día y tipo de comida para agregar "{recipeTitle}" a tu menú semanal.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
+
+        <div className="space-y-4">
+          <div className="space-y-2">
             <Label htmlFor="day">Día de la semana</Label>
-            <Select value={selectedDay} onValueChange={setSelectedDay}>
+            <Select value={selectedDay} onValueChange={(value: DayOfWeek) => setSelectedDay(value)}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecciona un día" />
               </SelectTrigger>
               <SelectContent>
-                {days.map((day) => (
-                  <SelectItem key={day} value={day}>
-                    {day}
-                  </SelectItem>
-                ))}
+                <SelectItem value={DayOfWeek.LUNES}>Lunes</SelectItem>
+                <SelectItem value={DayOfWeek.MARTES}>Martes</SelectItem>
+                <SelectItem value={DayOfWeek.MIERCOLES}>Miércoles</SelectItem>
+                <SelectItem value={DayOfWeek.JUEVES}>Jueves</SelectItem>
+                <SelectItem value={DayOfWeek.VIERNES}>Viernes</SelectItem>
+                <SelectItem value={DayOfWeek.SABADO}>Sábado</SelectItem>
+                <SelectItem value={DayOfWeek.DOMINGO}>Domingo</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="meal-type">Tipo de comida</Label>
-            <Select value={selectedMealType} onValueChange={setSelectedMealType}>
+
+          <div className="space-y-2">
+            <Label htmlFor="meal">Tipo de comida</Label>
+            <Select value={selectedMeal} onValueChange={(value: MealType) => setSelectedMeal(value)}>
               <SelectTrigger>
-                <SelectValue placeholder="Selecciona el tipo de comida" />
+                <SelectValue placeholder="Selecciona tipo de comida" />
               </SelectTrigger>
               <SelectContent>
-                {mealTypes.map((mealType) => (
-                  <SelectItem key={mealType} value={mealType}>
-                    {mealType.charAt(0).toUpperCase() + mealType.slice(1)}
-                  </SelectItem>
-                ))}
+                <SelectItem value={MealType.DESAYUNO}>Desayuno</SelectItem>
+                <SelectItem value={MealType.COMIDA}>Comida</SelectItem>
+                <SelectItem value={MealType.CENA}>Cena</SelectItem>
+                <SelectItem value={MealType.SNACK}>Snack</SelectItem>
               </SelectContent>
             </Select>
           </div>
+
+          <div className="flex justify-end gap-2 pt-4">
+            <Button variant="outline" onClick={onClose} disabled={loading}>
+              Cancelar
+            </Button>
+            <Button onClick={handleAddToMenu} disabled={loading}>
+              {loading ? "Agregando..." : "Agregar al Menú"}
+            </Button>
+          </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={handleAddToMenu}>
-            Añadir al menú
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

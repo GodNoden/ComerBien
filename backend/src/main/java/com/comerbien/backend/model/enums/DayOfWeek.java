@@ -3,9 +3,9 @@ package com.comerbien.backend.model.enums;
 public enum DayOfWeek {
    LUNES,
    MARTES,
-   MIERCOLES,
+   MIÉRCOLES,
    JUEVES,
    VIERNES,
-   SABADO,
+   SÁBADO,
    DOMINGO
 }

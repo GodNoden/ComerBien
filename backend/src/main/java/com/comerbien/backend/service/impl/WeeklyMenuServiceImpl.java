@@ -1,6 +1,8 @@
 package com.comerbien.backend.service.impl;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.comerbien.backend.model.dto.response.WeeklyMenuResponse;
 import com.comerbien.backend.exception.ResourceNotFoundException;
 import com.comerbien.backend.model.dto.response.DayMealsResponse;
@@ -22,6 +24,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class WeeklyMenuServiceImpl implements WeeklyMenuService {
 
     private final WeeklyMenuRepository weeklyMenuRepository;
@@ -30,9 +33,9 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
     private final RecipeRepository recipeRepository;
 
     public WeeklyMenuServiceImpl(WeeklyMenuRepository weeklyMenuRepository,
-                               DayMealRepository dayMealRepository,
-                               UserRepository userRepository,
-                               RecipeRepository recipeRepository) {
+            DayMealRepository dayMealRepository,
+            UserRepository userRepository,
+            RecipeRepository recipeRepository) {
         this.weeklyMenuRepository = weeklyMenuRepository;
         this.dayMealRepository = dayMealRepository;
         this.userRepository = userRepository;
@@ -44,11 +47,12 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        // Normalizar la fecha al inicio de la semana (lunes) usando fully qualified name
+        // Normalizar la fecha al inicio de la semana (lunes) usando fully qualified
+        // name
         LocalDate normalizedDate = weekStartDate.with(java.time.DayOfWeek.MONDAY);
 
         Optional<WeeklyMenu> existingMenu = weeklyMenuRepository.findByUserIdAndWeekStartDate(userId, normalizedDate);
-        
+
         if (existingMenu.isPresent()) {
             return convertToResponse(existingMenu.get());
         }
@@ -56,7 +60,7 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
         // Crear nuevo menú semanal
         WeeklyMenu newMenu = new WeeklyMenu(normalizedDate, user);
         WeeklyMenu savedMenu = weeklyMenuRepository.save(newMenu);
-        
+
         return convertToResponse(savedMenu);
     }
 
@@ -80,7 +84,8 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
     }
 
     @Override
-    public WeeklyMenuResponse addRecipeToMenu(Long menuId, DayOfWeek dayOfWeek, MealType mealType, Long recipeId, Long userId) {
+    public WeeklyMenuResponse addRecipeToMenu(Long menuId, DayOfWeek dayOfWeek, MealType mealType, Long recipeId,
+            Long userId) {
         WeeklyMenu menu = weeklyMenuRepository.findById(menuId)
                 .orElseThrow(() -> new ResourceNotFoundException("Weekly menu not found with id: " + menuId));
 
@@ -92,8 +97,9 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
                 .orElseThrow(() -> new ResourceNotFoundException("Recipe not found with id: " + recipeId));
 
         // Verificar si ya existe una comida en este slot
-        Optional<DayMeal> existingMeal = dayMealRepository.findByWeeklyMenuIdAndDayOfWeekAndMealType(menuId, dayOfWeek, mealType);
-        
+        Optional<DayMeal> existingMeal = dayMealRepository.findByWeeklyMenuIdAndDayOfWeekAndMealType(menuId, dayOfWeek,
+                mealType);
+
         DayMeal dayMeal;
         if (existingMeal.isPresent()) {
             dayMeal = existingMeal.get();
@@ -103,11 +109,11 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
         }
 
         dayMealRepository.save(dayMeal);
-        
+
         // Refrescar el menú para obtener las relaciones actualizadas
         WeeklyMenu updatedMenu = weeklyMenuRepository.findById(menuId)
                 .orElseThrow(() -> new RuntimeException("Weekly menu not found after update"));
-        
+
         return convertToResponse(updatedMenu);
     }
 
@@ -124,11 +130,11 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
                 .orElseThrow(() -> new RuntimeException("Meal not found for the specified day and type"));
 
         dayMealRepository.delete(dayMeal);
-        
+
         // Refrescar el menú
         WeeklyMenu updatedMenu = weeklyMenuRepository.findById(menuId)
                 .orElseThrow(() -> new RuntimeException("Weekly menu not found after update"));
-        
+
         return convertToResponse(updatedMenu);
     }
 
@@ -154,13 +160,13 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
         }
 
         List<DayMeal> dayMeals = dayMealRepository.findByWeeklyMenuIdAndDayOfWeek(menuId, dayOfWeek);
-        
+
         DayMealsResponse response = new DayMealsResponse();
-        
+
         // Agrupar por tipo de comida
         for (DayMeal dayMeal : dayMeals) {
             RecipeResponse recipeResponse = convertToRecipeResponse(dayMeal.getRecipe());
-            
+
             switch (dayMeal.getMealType()) {
                 case DESAYUNO:
                     if (response.getDesayuno() == null) {
@@ -197,7 +203,7 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
         LocalDate today = LocalDate.now();
         // Usando fully qualified name para evitar conflicto
         LocalDate weekStart = today.with(java.time.DayOfWeek.MONDAY);
-        
+
         return getOrCreateWeeklyMenu(userId, weekStart);
     }
 
@@ -205,34 +211,37 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
         WeeklyMenuResponse response = new WeeklyMenuResponse();
         response.setId(menu.getId());
         response.setWeekStartDate(menu.getWeekStartDate());
-        
+
         UserResponse userResponse = new UserResponse();
         userResponse.setId(menu.getUser().getId());
         userResponse.setUsername(menu.getUser().getUsername());
         userResponse.setEmail(menu.getUser().getEmail());
         response.setUser(userResponse);
 
-        // Organizar las comidas por día y tipo
-        Map<String, Map<String, List<RecipeResponse>>> dayMealsMap = new HashMap<>();
-        
+        // ✅ CORREGIDO: Usar los tipos correctos (DayOfWeek y MealType en lugar de
+        // String)
+        Map<DayOfWeek, Map<MealType, List<RecipeResponse>>> dayMealsMap = new HashMap<>();
+
         for (DayOfWeek day : DayOfWeek.values()) {
-            Map<String, List<RecipeResponse>> mealsByType = new HashMap<>();
-            
+            Map<MealType, List<RecipeResponse>> mealsByType = new HashMap<>();
+
             for (MealType mealType : MealType.values()) {
                 List<DayMeal> meals = menu.getDayMeals().stream()
                         .filter(dm -> dm.getDayOfWeek() == day && dm.getMealType() == mealType)
                         .collect(Collectors.toList());
-                
+
                 List<RecipeResponse> recipes = meals.stream()
                         .map(dm -> convertToRecipeResponse(dm.getRecipe()))
                         .collect(Collectors.toList());
-                
-                mealsByType.put(mealType.name(), recipes);
+
+                // ✅ CORREGIDO: Usar el enum MealType directamente como clave
+                mealsByType.put(mealType, recipes);
             }
-            
-            dayMealsMap.put(day.name(), mealsByType);
+
+            // ✅ CORREGIDO: Usar el enum DayOfWeek directamente como clave
+            dayMealsMap.put(day, mealsByType);
         }
-        
+
         response.setDayMeals(dayMealsMap);
         return response;
     }
@@ -253,7 +262,7 @@ public class WeeklyMenuServiceImpl implements WeeklyMenuService {
         response.setIngredients(recipe.getIngredients());
         response.setInstructions(recipe.getInstructions());
         response.setIsPublic(recipe.getIsPublic());
-        
+
         return response;
     }
 }

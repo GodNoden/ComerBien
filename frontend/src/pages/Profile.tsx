@@ -1,7 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Cloud, CloudOff, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,6 +9,11 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { userService } from '@/services/userService';
+import { recommendationService } from '@/services/recommendationService';
+import { Tag, Recipe } from '@/types';
+import RecipeCard from '@/components/RecipeCard';
 
 const commonAllergens = [
     'Leche',
@@ -38,11 +42,30 @@ const commonDislikes = [
     'Chiles en vinagre'
 ];
 
+// Mapeo de tags nutricionales disponibles
+const nutritionalTags: Tag[] = [
+    Tag.ALTA_PROTEINA,
+    Tag.BAJO_EN_CARBOS,
+    Tag.BAJO_EN_CALORIAS,
+    Tag.BAJO_EN_GRASAS,
+    Tag.VEGETARIANA,
+    Tag.VEGANA,
+    Tag.GLUTEN_FREE,
+    Tag.SIN_LACTOSA,
+    Tag.KETO,
+    Tag.ALTA_FIBRA
+];
+
 const Profile = () => {
     const navigate = useNavigate();
     const { toast } = useToast();
+    const { isLoggedIn, token } = useAuth();
     const [allergies, setAllergies] = useState<string[]>([]);
     const [dislikes, setDislikes] = useState<string[]>([]);
+    const [nutritionalPreferences, setNutritionalPreferences] = useState<Tag[]>([]);
+    const [saving, setSaving] = useState(false);
+    const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+    const [recommendations, setRecommendations] = useState<Recipe[]>([]);
 
     const [personalInfo, setPersonalInfo] = useState({
         age: '',
@@ -50,22 +73,69 @@ const Profile = () => {
         weight: '',
         gender: '',
         activityLevel: '',
-        weightGoal: 'maintain' // gain, lose, maintain
+        weightGoal: 'maintain'
     });
 
     useEffect(() => {
-        const savedProfile = localStorage.getItem('userProfile');
-        if (savedProfile) {
-            try {
-                const profileData = JSON.parse(savedProfile);
-                if (profileData.allergies) setAllergies(profileData.allergies);
-                if (profileData.dislikes) setDislikes(profileData.dislikes);
-                if (profileData.personalInfo) setPersonalInfo(profileData.personalInfo);
-            } catch (error) {
-                console.error('Error loading profile:', error);
+        const loadUserProfile = async () => {
+            if (isLoggedIn && token) {
+                try {
+                    const userProfile = await userService.getProfile(token);
+                    console.log('📥 Perfil cargado del backend:', userProfile);
+
+                    // ✅ MANEJAR DATOS UNDEFINED SEGURO
+                    if (userProfile) {
+                        if (userProfile.allergies) setAllergies(userProfile.allergies);
+                        if (userProfile.dislikedIngredients) setDislikes(userProfile.dislikedIngredients);
+                        if (userProfile.nutritionalPreferences) setNutritionalPreferences(userProfile.nutritionalPreferences);
+
+                        if (userProfile.weightGoal) {
+                            setPersonalInfo(prev => ({
+                                ...prev,
+                                weightGoal: userProfile.weightGoal.toLowerCase()
+                            }));
+                        }
+
+                        // Cargar otros datos personales si existen
+                        if (userProfile.age) setPersonalInfo(prev => ({ ...prev, age: userProfile.age.toString() }));
+                        if (userProfile.height) setPersonalInfo(prev => ({ ...prev, height: userProfile.height.toString() }));
+                        if (userProfile.weight) setPersonalInfo(prev => ({ ...prev, weight: userProfile.weight.toString() }));
+                        if (userProfile.gender) setPersonalInfo(prev => ({ ...prev, gender: userProfile.gender }));
+                        if (userProfile.activityLevel) setPersonalInfo(prev => ({ ...prev, activityLevel: userProfile.activityLevel }));
+                    } else {
+                        console.warn('⚠️ userProfile es null o undefined');
+                        loadFromLocalStorage();
+                    }
+
+                } catch (error) {
+                    console.error('Error loading profile from backend:', error);
+                    // Fallback a localStorage
+                    loadFromLocalStorage();
+                }
+            } else {
+                loadFromLocalStorage();
             }
-        }
-    }, []);
+        };
+
+        const loadFromLocalStorage = () => {
+            const savedProfile = localStorage.getItem('userProfile');
+            if (savedProfile) {
+                try {
+                    const profileData = JSON.parse(savedProfile);
+                    console.log('📥 Perfil cargado de localStorage:', profileData);
+
+                    if (profileData.allergies) setAllergies(profileData.allergies);
+                    if (profileData.dislikes) setDislikes(profileData.dislikes);
+                    if (profileData.personalInfo) setPersonalInfo(profileData.personalInfo);
+                    if (profileData.nutritionalPreferences) setNutritionalPreferences(profileData.nutritionalPreferences);
+                } catch (error) {
+                    console.error('Error loading profile from localStorage:', error);
+                }
+            }
+        };
+
+        loadUserProfile();
+    }, [isLoggedIn, token]);
 
     const calculateRecommendedCalories = () => {
         const { age, height, weight, gender, activityLevel, weightGoal } = personalInfo;
@@ -116,29 +186,126 @@ const Profile = () => {
         }
     };
 
+    const handleNutritionalPreferenceChange = (tag: Tag, checked: boolean) => {
+        if (checked) {
+            setNutritionalPreferences(prev => [...prev, tag]);
+        } else {
+            setNutritionalPreferences(prev => prev.filter(item => item !== tag));
+        }
+    };
+
     const handlePersonalInfoChange = (field: string, value: string) => {
         setPersonalInfo(prev => ({ ...prev, [field]: value }));
     };
 
-    const handleSave = () => {
-        const profileData = {
-            allergies,
-            dislikes,
-            personalInfo,
-            recommendedCalories: calculateRecommendedCalories(),
-            lastSaved: new Date().toISOString()
-        };
+    const handleSave = async () => {
+        setSaving(true);
 
-        localStorage.setItem('userProfile', JSON.stringify(profileData));
+        try {
+            const profileData = {
+                allergies,
+                dislikes,
+                personalInfo,
+                nutritionalPreferences,
+                recommendedCalories: calculateRecommendedCalories(),
+                lastSaved: new Date().toISOString()
+            };
 
-        window.dispatchEvent(new CustomEvent('profileUpdated'));
+            // Guardar en localStorage (fallback)
+            localStorage.setItem('userProfile', JSON.stringify(profileData));
 
-        console.log('Profile saved:', profileData);
+            // Guardar en backend si está loggeado
+            if (isLoggedIn && token) {
+                try {
+                    const preferencesPayload = {
+                        allergies: allergies,
+                        dislikedIngredients: dislikes,
+                        weightGoal: personalInfo.weightGoal.toUpperCase() as 'LOSE' | 'MAINTAIN' | 'GAIN',
+                        nutritionalPreferences: nutritionalPreferences,
+                        age: personalInfo.age ? parseInt(personalInfo.age) : undefined,
+                        height: personalInfo.height ? parseInt(personalInfo.height) : undefined,
+                        weight: personalInfo.weight ? parseInt(personalInfo.weight) : undefined,
+                        gender: personalInfo.gender || undefined,
+                        activityLevel: personalInfo.activityLevel || undefined,
+                        recommendedCalories: calculateRecommendedCalories()
+                    };
 
-        toast({
-            title: "¡Perfil guardado exitosamente!",
-            description: "Tus preferencias y datos han sido guardados. No necesitarás volver a ingresarlos la próxima vez.",
-        });
+                    await userService.updatePreferences(preferencesPayload, token);
+
+                    // ✅ NUEVO: Forzar recarga de recomendaciones
+                    window.dispatchEvent(new CustomEvent('preferencesUpdated'));
+
+                    toast({
+                        title: "¡Perfil guardado en la nube!",
+                        description: "Tus recomendaciones se han actualizado.",
+                    });
+                } catch (error) {
+                    console.error('Error saving to backend:', error);
+                    toast({
+                        title: "Guardado local",
+                        description: "Preferencias guardadas localmente. Error al sincronizar con la nube.",
+                        variant: "destructive",
+                    });
+                }
+            } else {
+                toast({
+                    title: "¡Perfil guardado localmente!",
+                    description: "Inicia sesión para sincronizar tus preferencias en la nube.",
+                });
+            }
+
+            window.dispatchEvent(new CustomEvent('profileUpdated'));
+
+        } catch (error) {
+            console.error('Error saving profile:', error);
+            toast({
+                title: "Error",
+                description: "No se pudo guardar el perfil",
+                variant: "destructive",
+            });
+        } finally {
+            setSaving(false);
+        }
+
+    };
+
+    const handleGetRecommendations = async () => {
+        if (!token) {
+            toast({
+                title: "Inicia sesión",
+                description: "Debes iniciar sesión para obtener recomendaciones personalizadas",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        setLoadingRecommendations(true);
+        try {
+            const recs = await recommendationService.getPersonalizedRecommendations(token, 6);
+            setRecommendations(recs);
+
+            if (recs.length === 0) {
+                toast({
+                    title: "Sin recomendaciones",
+                    description: "No encontramos recetas que coincidan con tus preferencias actuales.",
+                    variant: "default",
+                });
+            } else {
+                toast({
+                    title: "¡Recomendaciones listas!",
+                    description: `Encontramos ${recs.length} recetas perfectas para ti.`,
+                });
+            }
+        } catch (error) {
+            console.error('Error getting recommendations:', error);
+            toast({
+                title: "Error",
+                description: "No se pudieron cargar las recomendaciones",
+                variant: "destructive",
+            });
+        } finally {
+            setLoadingRecommendations(false);
+        }
     };
 
     const hasUnsavedChanges = () => {
@@ -147,11 +314,12 @@ const Profile = () => {
 
         try {
             const saved = JSON.parse(savedProfile);
-            return JSON.stringify({ allergies, dislikes, personalInfo }) !==
+            return JSON.stringify({ allergies, dislikes, personalInfo, nutritionalPreferences }) !==
                 JSON.stringify({
                     allergies: saved.allergies || [],
                     dislikes: saved.dislikes || [],
-                    personalInfo: saved.personalInfo || {}
+                    personalInfo: saved.personalInfo || {},
+                    nutritionalPreferences: saved.nutritionalPreferences || []
                 });
         } catch {
             return true;
@@ -160,10 +328,25 @@ const Profile = () => {
 
     const recommendedCalories = calculateRecommendedCalories();
 
+    // Mapeo de tags a nombres legibles
+    const tagDisplayNames: { [key in Tag]: string } = {
+        [Tag.VEGETARIANA]: 'Vegetariana',
+        [Tag.VEGANA]: 'Vegana',
+        [Tag.ALTA_PROTEINA]: 'Alta en Proteína',
+        [Tag.BAJO_EN_CARBOS]: 'Baja en Carbohidratos',
+        [Tag.GLUTEN_FREE]: 'Sin Gluten',
+        [Tag.SIN_LACTOSA]: 'Sin Lactosa',
+        [Tag.RÁPIDA]: 'Rápida de Preparar',
+        [Tag.KETO]: 'Keto',
+        [Tag.ALTA_FIBRA]: 'Alta en Fibra',
+        [Tag.BAJO_EN_CALORIAS]: 'Baja en Calorías',
+        [Tag.BAJO_EN_GRASAS]: 'Baja en Grasas'
+    };
+
     return (
         <div className="min-h-screen bg-gray-50">
             <div className="bg-white shadow-sm border-b">
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex items-center justify-between h-16">
                         <div className="flex items-center gap-4">
                             <Button
@@ -175,22 +358,71 @@ const Profile = () => {
                             </Button>
                             <h1 className="text-xl font-semibold text-gray-900">Configuración de Perfil</h1>
                         </div>
-                        <Button
-                            onClick={handleSave}
-                            className={`${hasUnsavedChanges()
-                                ? 'bg-primary hover:bg-primary/90'
-                                : 'bg-green-600 hover:bg-green-700'
-                                }`}
-                        >
-                            <Save className="h-4 w-4 mr-2" />
-                            {hasUnsavedChanges() ? 'Guardar Cambios' : 'Guardado ✓'}
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button
+                                onClick={handleGetRecommendations}
+                                disabled={loadingRecommendations || !token || !isLoggedIn}
+                                variant="outline"
+                                className="flex items-center gap-2"
+                            >
+                                <Sparkles className="h-4 w-4" />
+                                {loadingRecommendations ? 'Buscando...' : 'Ver Recomendaciones'}
+                            </Button>
+                            <Button
+                                onClick={handleSave}
+                                disabled={saving}
+                                className={`flex items-center gap-2 ${hasUnsavedChanges()
+                                    ? 'bg-primary hover:bg-primary/90'
+                                    : 'bg-green-600 hover:bg-green-700'
+                                    }`}
+                            >
+                                {saving ? (
+                                    <>
+                                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                        Guardando...
+                                    </>
+                                ) : (
+                                    <>
+                                        {isLoggedIn ? <Cloud className="h-4 w-4" /> : <CloudOff className="h-4 w-4" />}
+                                        <Save className="h-4 w-4" />
+                                        {hasUnsavedChanges() ? 'Guardar Cambios' : 'Guardado ✓'}
+                                    </>
+                                )}
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                {/* Sección de Recomendaciones */}
+                {recommendations.length > 0 && (
+                    <Card className="mb-8 bg-gradient-to-r from-purple-50 to-blue-50 border-purple-200">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-purple-700">
+                                <Sparkles className="h-5 w-5" />
+                                Recetas Recomendadas para Ti
+                            </CardTitle>
+                            <p className="text-sm text-purple-600">
+                                Basado en tus preferencias y metas actuales
+                            </p>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {recommendations.map(recipe => (
+                                    <RecipeCard
+                                        key={recipe.id}
+                                        {...recipe}
+                                        showRecommendationBadge={true}
+                                    />
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Información Personal */}
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-blue-600 flex items-center gap-2">
@@ -304,13 +536,14 @@ const Profile = () => {
                         </CardContent>
                     </Card>
 
+                    {/* Alergias */}
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-red-600 flex items-center gap-2">
                                 ⚠️ Alergias e Intolerancias
                             </CardTitle>
                             <p className="text-sm text-gray-600">
-                                Selecciona cualquier alergia o intolerancia alimentaria que tengas. Estos ingredientes se evitarán en las recomendaciones de recetas.
+                                Selecciona cualquier alergia o intolerancia alimentaria que tengas.
                             </p>
                         </CardHeader>
                         <CardContent>
@@ -334,13 +567,14 @@ const Profile = () => {
                         </CardContent>
                     </Card>
 
+                    {/* Ingredientes que No Me Gustan */}
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-orange-600 flex items-center gap-2">
                                 👎 Ingredientes que No Me Gustan
                             </CardTitle>
                             <p className="text-sm text-gray-600">
-                                Selecciona ingredientes que no te gustan. Trataremos de minimizar estos en tus sugerencias de recetas.
+                                Selecciona ingredientes que no te gustan.
                             </p>
                         </CardHeader>
                         <CardContent>
@@ -363,9 +597,41 @@ const Profile = () => {
                             </div>
                         </CardContent>
                     </Card>
+
+                    {/* Preferencias Nutricionales */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-green-600 flex items-center gap-2">
+                                🌱 Preferencias Nutricionales
+                            </CardTitle>
+                            <p className="text-sm text-gray-600">
+                                Selecciona tus preferencias dietéticas para recomendaciones más precisas.
+                            </p>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="space-y-3">
+                                {nutritionalTags.map((tag) => (
+                                    <div key={tag} className="flex items-center space-x-2">
+                                        <Checkbox
+                                            id={`pref-${tag}`}
+                                            checked={nutritionalPreferences.includes(tag)}
+                                            onCheckedChange={(checked) => handleNutritionalPreferenceChange(tag, checked as boolean)}
+                                        />
+                                        <label
+                                            htmlFor={`pref-${tag}`}
+                                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                        >
+                                            {tagDisplayNames[tag]}
+                                        </label>
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
 
-                {(allergies.length > 0 || dislikes.length > 0 || recommendedCalories > 0) && (
+                {/* Resumen */}
+                {(allergies.length > 0 || dislikes.length > 0 || nutritionalPreferences.length > 0 || recommendedCalories > 0) && (
                     <Card className="mt-6">
                         <CardHeader>
                             <CardTitle>Resumen de tus Preferencias</CardTitle>
@@ -411,19 +677,38 @@ const Profile = () => {
                                     </div>
                                 </div>
                             )}
+
+                            {nutritionalPreferences.length > 0 && (
+                                <div className="mb-4">
+                                    <h4 className="font-medium text-green-600 mb-2">Preferencias Nutricionales:</h4>
+                                    <div className="flex flex-wrap gap-2">
+                                        {nutritionalPreferences.map((pref) => (
+                                            <span
+                                                key={pref}
+                                                className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs"
+                                            >
+                                                {tagDisplayNames[pref]}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 )}
 
+                {/* Footer de Guardado */}
                 <Card className="mt-6 bg-gradient-to-r from-blue-50 to-green-50 border-blue-200">
                     <CardContent className="p-6">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h3 className="text-lg font-semibold text-gray-900 mb-2">Guarda tu Perfil</h3>
+                                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                                    {isLoggedIn ? 'Sincronizar en la Nube' : 'Guardar Localmente'}
+                                </h3>
                                 <p className="text-sm text-gray-600">
-                                    {hasUnsavedChanges()
-                                        ? "Tienes cambios sin guardar. Haz clic en guardar para almacenar tus preferencias permanentemente."
-                                        : "Tu perfil está guardado. Todas tus preferencias serán recordadas cuando regreses."
+                                    {isLoggedIn
+                                        ? "Tus preferencias se guardarán en la nube y estarán disponibles en todos tus dispositivos."
+                                        : "Inicia sesión para sincronizar tus preferencias en la nube y acceder a ellas desde cualquier dispositivo."
                                     }
                                 </p>
                             </div>
@@ -436,13 +721,24 @@ const Profile = () => {
                                 <Button
                                     onClick={handleSave}
                                     size="lg"
-                                    className={`${hasUnsavedChanges()
+                                    disabled={saving}
+                                    className={`flex items-center gap-2 ${hasUnsavedChanges()
                                         ? 'bg-primary hover:bg-primary/90 shadow-lg'
                                         : 'bg-green-600 hover:bg-green-700'
                                         }`}
                                 >
-                                    <Save className="h-5 w-5 mr-2" />
-                                    {hasUnsavedChanges() ? 'Guardar Todos los Cambios' : 'Perfil Guardado ✓'}
+                                    {saving ? (
+                                        <>
+                                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                                            Guardando...
+                                        </>
+                                    ) : (
+                                        <>
+                                            {isLoggedIn ? <Cloud className="h-5 w-5" /> : <CloudOff className="h-5 w-5" />}
+                                            <Save className="h-5 w-5" />
+                                            {hasUnsavedChanges() ? 'Guardar Cambios' : 'Guardado ✓'}
+                                        </>
+                                    )}
                                 </Button>
                             </div>
                         </div>
