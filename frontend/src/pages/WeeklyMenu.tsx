@@ -7,7 +7,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import WeeklyMenuDay from '@/components/WeeklyMenuDay';
 import AddMealDialog from '@/components/AddMealDialog';
-import ShoppingListDialog from '@/components/ShoppingListDialog';
 import { useWeeklyMenu } from '@/hooks/useWeeklyMenu';
 import { useAuth } from '@/contexts/AuthContext';
 import { Recipe, DayMeals, DayOfWeek, MealType } from '@/types';
@@ -31,7 +30,6 @@ const WeeklyMenu = () => {
     day: '',
     mealType: ''
   });
-  const [shoppingListOpen, setShoppingListOpen] = useState(false);
 
   // Días de la semana en español
   const daysOfWeek = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -165,7 +163,16 @@ const WeeklyMenu = () => {
   };
 
   const removeMeal = async (day: string, mealType: string, recipeId: number) => {
-    if (!currentMenu) return;
+    console.log(`🗑️ Attempting to remove recipe ${recipeId} from ${day}.${mealType}`);
+
+    if (!currentMenu) {
+      toast({
+        title: "Error",
+        description: "No se pudo cargar el menú semanal",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const dayOfWeek = spanishToDay[day];
     const mealTypeEnum = spanishToMealType[mealType];
@@ -186,8 +193,7 @@ const WeeklyMenu = () => {
         title: "Receta eliminada",
         description: "La receta se ha eliminado del menú semanal",
       });
-      // Recargar el menú para reflejar los cambios
-      refetch();
+      // No necesitas refetch() aquí porque el hook ya actualiza el estado
     } else {
       toast({
         title: "Error",
@@ -341,14 +347,6 @@ const WeeklyMenu = () => {
                 )}
               </div>
             </div>
-            <Button
-              onClick={() => setShoppingListOpen(true)}
-              className="bg-gradient-to-r from-food-orange to-orange-500 hover:from-food-orange/90 hover:to-orange-500/90 shadow-lg hover:shadow-xl transition-all duration-200"
-              disabled={isMenuEmpty}
-            >
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              Lista de Compras
-            </Button>
           </div>
         </div>
       </div>
@@ -392,16 +390,16 @@ const WeeklyMenu = () => {
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
                 <Card className={`h-fit backdrop-blur-sm border-white/40 shadow-lg hover:shadow-xl transition-all duration-300 group ${isEmpty
-                    ? 'bg-gradient-to-br from-gray-50 to-white border-dashed border-2 border-gray-300 hover:border-primary/40'
-                    : 'bg-white/70'
+                  ? 'bg-gradient-to-br from-gray-50 to-white border-dashed border-2 border-gray-300 hover:border-primary/40'
+                  : 'bg-white/70'
                   }`}>
                   <CardHeader className={`pb-4 rounded-t-lg ${isEmpty
-                      ? 'bg-gradient-to-b from-gray-100/50 to-transparent'
-                      : 'bg-gradient-to-b from-primary/5 to-transparent'
+                    ? 'bg-gradient-to-b from-gray-100/50 to-transparent'
+                    : 'bg-gradient-to-b from-primary/5 to-transparent'
                     }`}>
                     <CardTitle className={`text-lg text-center font-bold transition-colors ${isEmpty
-                        ? 'text-gray-500 group-hover:text-primary'
-                        : 'text-gray-900 group-hover:text-primary'
+                      ? 'text-gray-500 group-hover:text-primary'
+                      : 'text-gray-900 group-hover:text-primary'
                       }`}>
                       {day}
                     </CardTitle>
@@ -542,12 +540,6 @@ const WeeklyMenu = () => {
         onAddMeal={addMeal}
         day={addMealDialog.day}
         mealType={addMealDialog.mealType}
-      />
-
-      <ShoppingListDialog
-        isOpen={shoppingListOpen}
-        onClose={() => setShoppingListOpen(false)}
-        ingredients={generateShoppingList()}
       />
     </div>
   );

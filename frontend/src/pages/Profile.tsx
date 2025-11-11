@@ -230,10 +230,13 @@ const Profile = () => {
                         recommendedCalories: calculateRecommendedCalories()
                     };
 
-                    await userService.updatePreferences(preferencesPayload, token);
+                    // ✅ CORREGIDO: Pasar el payload como segundo parámetro
+                    await userService.updatePreferences(token, preferencesPayload); // ← Cambio aquí
 
                     // ✅ NUEVO: Forzar recarga de recomendaciones
-                    window.dispatchEvent(new CustomEvent('preferencesUpdated'));
+                    window.dispatchEvent(new CustomEvent('preferencesUpdated', {
+                        detail: { timestamp: Date.now() }
+                    }));
 
                     toast({
                         title: "¡Perfil guardado en la nube!",
@@ -359,7 +362,7 @@ const Profile = () => {
                             <h1 className="text-xl font-semibold text-gray-900">Configuración de Perfil</h1>
                         </div>
                         <div className="flex gap-2">
-                            <Button
+                            {/* <Button
                                 onClick={handleGetRecommendations}
                                 disabled={loadingRecommendations || !token || !isLoggedIn}
                                 variant="outline"
@@ -367,7 +370,7 @@ const Profile = () => {
                             >
                                 <Sparkles className="h-4 w-4" />
                                 {loadingRecommendations ? 'Buscando...' : 'Ver Recomendaciones'}
-                            </Button>
+                            </Button> */}
                             <Button
                                 onClick={handleSave}
                                 disabled={saving}

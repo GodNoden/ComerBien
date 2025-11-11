@@ -209,7 +209,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authService';
 import { User, AuthResponse } from '../types/index'; // Agrega esta importación
-
+import { userService } from '../services/userService';
 
 interface AuthContextType {
   isLoggedIn: boolean;
@@ -239,7 +239,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; }> = ({ childre
 
   // Check for existing login on mount
   useEffect(() => {
-    const checkAuthStatus = () => {
+    const checkAuthStatus = async () => {
       const savedToken = localStorage.getItem('auth_token');
       const savedUser = localStorage.getItem('auth_user');
 
@@ -249,6 +249,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; }> = ({ childre
           setToken(savedToken);
           setUser(userData);
           setIsLoggedIn(true);
+
+          try {
+            const completeProfile = await userService.getCompleteProfile(savedToken);
+            console.log('✅ Complete profile loaded:', completeProfile);
+            setUser(completeProfile);
+            // Actualizar localStorage con perfil completo
+            localStorage.setItem('auth_user', JSON.stringify(completeProfile));
+          } catch (profileError) {
+            console.warn('⚠️ Could not load complete profile, using basic info');
+          }
+
         } catch (error) {
           // Si hay error parseando, limpiamos el localStorage
           localStorage.removeItem('auth_token');

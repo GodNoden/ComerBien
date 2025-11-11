@@ -10,19 +10,19 @@ const InfoPopup = () => {
 
   const foodFacts = [
     {
-      fact: "Orange juice is mainly sugar. Consider eating the whole orange if you want to enjoy this delicious fruit!",
-      source: "Harvard T.H. Chan School of Public Health",
-      sourceUrl: "https://www.hsph.harvard.edu/nutritionsource/healthy-drinks/beverages-public-health-concerns/"
+      fact: "En este caso hablaremos acerca de los frijoles negros, los cuales se consideran un alimento saludable y funcional con buen valor nutritivo, ya que presentan un alto contenido de proteínas y un alto contenido de fibra dietética, así como fitatos, taninos y oligosacáridos no digeribles, además de tener más proteína, antioxidantes, fibra y minerales",
+      source: "CIAD",
+      sourceUrl: "https://www.ciad.mx/frijol-negro-un-alimento-accesible-nutritivo-y-antioxidante/"
     },
     {
-      fact: "A handful of nuts (about 1 oz) contains around 160-200 calories but provides healthy fats and protein.",
-      source: "American Heart Association",
-      sourceUrl: "https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/nuts-and-heart-health"
+      fact: "Los sustitutos del azúcar pueden ser útiles para las personas que están tratando de adelgazar. Le suministran el dulzor a los alimentos y las bebidas sin aportarles calorías extras. La mayoría de estos casi no contienen calorías.",
+      source: "Medline Plus",
+      sourceUrl: "https://medlineplus.gov/spanish/ency/article/007492.htm"
     },
     {
-      fact: "Greek yogurt has twice the protein of regular yogurt, making it a more filling snack option.",
-      source: "Mayo Clinic",
-      sourceUrl: "https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/greek-yogurt/art-20046722"
+      fact: "El glutamato monosódico (GMS) es un ingrediente alimentario que suele tener mala prensa. Sin embargo, su impopularidad es infundada. El GMS puede utilizarse de forma segura para añadir sabor y lograr que la comida sea más apetitosa, e incluso se lo usa para reducir el nivel de sodio de los alimentos.Algunos alimentos que se usan a menudo por sus propiedades saborizantes, como los champiñones y los tomates, tienen altos niveles de glutamato natural.",
+      source: "eufic",
+      sourceUrl: "https://www.eufic.org/es/que-contienen-los-alimentos/articulo/que-es-el-glutamato-monosodico-es-perjudicial-para-la-salud"
     }
   ];
 
@@ -51,7 +51,7 @@ const InfoPopup = () => {
               <Lightbulb className="h-5 w-5 text-amber-600" />
             </div>
             <DialogTitle className="text-lg font-semibold text-foreground">
-              Did you know?
+              ¿Sabías que...?
             </DialogTitle>
           </div>
         </DialogHeader>
@@ -85,14 +85,14 @@ const InfoPopup = () => {
               }}
               className="text-primary hover:text-primary/80"
             >
-              See all facts
+              Ver todos los datos curiosos
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsOpen(false)}
             >
-              Got it!
+              ¡Entendido!
             </Button>
           </div>
         </div>

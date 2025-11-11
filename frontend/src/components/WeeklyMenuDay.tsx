@@ -4,7 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus, Trash } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { DayMeals, Recipe } from '@/types/menu';
+import { DayMeals, Recipe } from '@/types/index';
+import { getCorrectImageUrl } from '@/utils/imageUtils'; // ✅ IMPORTAR
+
 
 interface WeeklyMenuDayProps {
   day: string;
@@ -79,6 +81,90 @@ const WeeklyMenuDay = ({ day, dayMeals, onAddMeal, onRemoveMeal }: WeeklyMenuDay
         </div>
 
         <div className="space-y-3">
+          {meals.map((recipe, index) => {
+            // ✅ PROCESAR LA URL DE LA IMAGEN
+            const imageUrl = getCorrectImageUrl(recipe.image);
+
+            return (
+              <div
+                key={`${recipe.id}-${index}`}
+                className="group flex items-center gap-3 bg-gradient-to-r from-white to-gray-50 p-3 rounded-lg shadow-sm border border-gray-100 hover:shadow-md hover:border-primary/20 transition-all duration-200 animate-scale-in"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                {/* ✅ IMAGEN DE LA RECETA */}
+                <div className="flex-shrink-0">
+                  <img
+                    src={imageUrl}
+                    alt={recipe.title}
+                    className="w-12 h-12 rounded-lg object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80';
+                    }}
+                  />
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm text-gray-900 truncate group-hover:text-primary transition-colors">
+                    {recipe.title}
+                  </p>
+                  <div className="flex items-center gap-3 mt-1">
+                    <span className="text-xs text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full">
+                      {recipe.calories} cal
+                    </span>
+                    <div className="flex gap-2 text-xs text-muted-foreground">
+                      <span className="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">P: {recipe.protein}g</span>
+                      <span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">C: {recipe.carbs}g</span>
+                      <span className="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded">G: {recipe.fat}g</span>
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={(e) => {
+                    e.preventDefault(); // ✅ PREVENIR COMPORTAMIENTO POR DEFECTO
+                    e.stopPropagation(); // ✅ DETENER PROPAGACIÓN
+                    console.log(`🗑️ Removing recipe ${recipe.id} from ${mealType}`);
+                    onRemoveMeal(mealType, recipe.id);
+                  }}
+                  className="h-8 w-8 p-0 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-200"
+                >
+                  <Trash className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+          })}
+
+          {meals.length === 0 && (
+            <div
+              className="text-center py-6 text-gray-400 bg-gray-50/50 rounded-lg border-2 border-dashed border-gray-200 hover:border-primary/30 hover:bg-primary/5 transition-all duration-200 cursor-pointer"
+              onClick={() => onAddMeal(mealType)}
+            >
+              <div className="flex flex-col items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                  <Plus className="h-4 w-4 text-gray-400" />
+                </div>
+                <p className="text-xs font-medium">Agregar {title.toLowerCase()}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {renderMealSection('desayuno', 'Desayuno')}
+      {renderMealSection('comida', 'Comida')}
+      {renderMealSection('cena', 'Cena')}
+      {renderMealSection('snack', 'Snack')}
+    </div>
+  );
+};
+
+export default WeeklyMenuDay;
+{/* <div className="space-y-3">
           {meals.map((recipe, index) => (
             <div
               key={`${recipe.id}-${index}`}
@@ -137,4 +223,4 @@ const WeeklyMenuDay = ({ day, dayMeals, onAddMeal, onRemoveMeal }: WeeklyMenuDay
   );
 };
 
-export default WeeklyMenuDay;
+export default WeeklyMenuDay; */}

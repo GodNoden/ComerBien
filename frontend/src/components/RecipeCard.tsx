@@ -14,6 +14,7 @@ import { Heart, Calendar, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Difficulty, MealCategory, Tag } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
+import { getCorrectImageUrl } from '@/utils/imageUtils';
 
 interface RecipeCardProps {
     id: number;
@@ -55,7 +56,7 @@ const RecipeCard = ({
     const { toast } = useToast();
     const { isLoggedIn } = useAuth();
     const [isToggling, setIsToggling] = useState(false);
-
+    const imageUrl = getCorrectImageUrl(image);
     // ✅ ELIMINADO: El hook problemático que causaba el loop
     // const { favoriteIds, toggleFavorite, loading: favoriteLoading } = useFavorites();
     
@@ -173,7 +174,7 @@ const RecipeCard = ({
                         
                         <div className="relative h-48 overflow-hidden">
                             <img
-                                src={image || defaultImage}
+                                src={imageUrl || defaultImage}
                                 alt={title}
                                 className="w-full h-full object-cover transform hover:scale-105 transition-transform duration-500"
                             />
@@ -230,13 +231,13 @@ const RecipeCard = ({
                                 </div>
                             )}
 
-                            <p className="text-sm text-gray-500 line-clamp-2">
+                            {/* <p className="text-sm text-gray-500 line-clamp-2">
                                 Una deliciosa receta perfecta para cualquier ocasión.
-                            </p>
+                            </p> */}
                         </CardContent>
                         <CardFooter className="pt-2">
                             <div className="text-xs text-gray-400 flex items-center justify-between w-full">
-                                <span>4.5 ★★★★☆</span>
+                                {/* <span>4.5 ★★★★☆</span> */}
                                 {isFav && (
                                     <div className="flex items-center gap-1 text-red-500">
                                         <Heart className="h-3 w-3 fill-current" />

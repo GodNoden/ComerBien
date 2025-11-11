@@ -44,10 +44,15 @@ export const weeklyMenuService = {
         mealType: MealType,
         token: string
     ): Promise<WeeklyMenuResponse> {
-        return apiClient.delete(
+        console.log(`📡 DELETE: /menus/${menuId}/days/${dayOfWeek}/meals/${mealType}`);
+
+        const response = await apiClient.delete(
             `/menus/${menuId}/days/${dayOfWeek}/meals/${mealType}`,
             token
         );
+
+        console.log('✅ Delete response:', response);
+        return response;
     },
 
     // Obtener comidas de un día específico

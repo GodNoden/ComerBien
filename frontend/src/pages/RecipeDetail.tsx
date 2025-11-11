@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom'; // ← Agregar useNavigate
 import Header from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,18 +11,29 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRecipeDetail } from '@/hooks/useRecipeDetail';
 import { foodFactService, FoodFactResponse } from '@/services/foodFactService';
 import { Difficulty, MealCategory, Tag } from '@/types';
+import { getCorrectImageUrl } from '@/utils/imageUtils'; // ← IMPORTAR ESTA FUNCIÓN
 
 const RecipeDetail = () => {
   const { id } = useParams();
   const { toast } = useToast();
   const { isLoggedIn } = useAuth();
+  const navigate = useNavigate(); // ← Para redirección
   const [isFavorited, setIsFavorited] = useState(false);
   const [addToMenuOpen, setAddToMenuOpen] = useState(false);
   const [relevantFacts, setRelevantFacts] = useState<FoodFactResponse[]>([]);
   const [factsLoading, setFactsLoading] = useState(true);
 
   const { recipe, loading, error } = useRecipeDetail(id);
-  
+  // ✅ DEBUG TEMPORAL
+  console.log('🔍 RecipeDetail Debug:', {
+    recipeId: id,
+    hasRecipe: !!recipe,
+    rawImage: recipe?.image,
+    imageUrl: getCorrectImageUrl(recipe?.image)
+  });
+
+  // ✅ CORREGIDO: Usar la misma función que RecipeCard
+  const imageUrl = getCorrectImageUrl(recipe?.image);
 
   // Cargar facts relevantes cuando la receta esté disponible
   useEffect(() => {
@@ -71,7 +82,7 @@ const RecipeDetail = () => {
   };
 
   // Calcular tiempos estimados basados en el tiempo total
-  const totalTime = parseInt(recipe?.time || '30'); 
+  const totalTime = parseInt(recipe?.time || '30');
   const prepTime = Math.max(10, totalTime - 15);
   const cookTime = Math.max(5, totalTime - prepTime);
 
@@ -170,7 +181,7 @@ const RecipeDetail = () => {
           {/* Image and Actions */}
           <div>
             <img
-              src={recipe.image || '/placeholder-recipe.jpg'}
+              src={imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'}
               alt={recipe.title}
               className="w-full h-96 object-cover rounded-lg shadow-lg"
             />

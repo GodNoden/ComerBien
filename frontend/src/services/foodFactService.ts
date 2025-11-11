@@ -13,10 +13,12 @@ export interface FoodFactResponse {
     isActive?: boolean;
 }
 
+const PUBLIC_API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
 // Cliente HTTP sin autenticación para endpoints públicos
 const publicApiClient = {
     async get(url: string) {
-        const response = await fetch(`http://localhost:8081/api${url}`, {
+        const response = await fetch(`${PUBLIC_API_BASE_URL}${url}`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -82,9 +84,12 @@ export const foodFactService = {
     // Obtener food facts relevantes para una receta (puede requerir auth)
     async getRelevantFactsForRecipe(recipeId: number): Promise<FoodFactResponse[]> {
         try {
+            // Intentar sin autenticación primero
             return await publicApiClient.get(`/food-facts/recipe/${recipeId}`);
         } catch (error: any) {
             console.warn('Recipe facts endpoint failed, using mock data', error);
+
+            // Si falla por 403 o otro error, usar datos mock
             return getMockFoodFacts().slice(0, 1); // Devolver primeros 2 como mock
         }
     },

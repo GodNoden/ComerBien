@@ -21,10 +21,7 @@ const InfoCards = () => {
         source: "Mayo Clinic",
         sourceUrl: "https://www.mayoclinic.org/healthy-living/nutrition-and-healthy-eating/in-depth/greek-yogurt/art-20046722"
     }];
-    return <div className="fixed bottom-6 right-6 w-80 max-h-96 overflow-y-auto bg-white rounded-xl shadow-lg border z-50">
-
-
-
+    return <div>
     </div>;
 };
 export default InfoCards;

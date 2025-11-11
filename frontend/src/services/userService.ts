@@ -23,10 +23,10 @@ export const userService = {
     },
 
     // Actualizar preferencias del usuario
-    async updatePreferences(preferences: UserPreferencesRequest, token: string): Promise<User> {
-        const response = await apiClient.put('/users/preferences', preferences, token);
-        return response.data;
-    },
+    // async updatePreferences(preferences: UserPreferencesRequest, token: string): Promise<User> {
+    //     const response = await apiClient.put('/users/preferences', preferences, token);
+    //     return response.data;
+    // },
 
     // Actualizar preferencias dietéticas
     async updateDietaryPreferences(preferences: Tag[], token: string): Promise<User> {
@@ -38,5 +38,18 @@ export const userService = {
     async updateExcludedIngredients(ingredients: string[], token: string): Promise<User> {
         const response = await apiClient.put('/users/excluded-ingredients', ingredients, token);
         return response.data;
+    },
+
+
+    async getCompleteProfile(token: string): Promise<User> {
+        const response = await apiClient.get('/users/profile', token);
+        return response;
+    },
+
+    async updatePreferences(token: string, preferences: any): Promise<void> {
+        await apiClient.put('/users/preferences', preferences, token);
+
+        // Disparar evento para que las recomendaciones se actualicen
+        window.dispatchEvent(new Event('preferencesUpdated'));
     }
 };
